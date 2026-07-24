@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>佩奇和乔治</title>
+  <style>
+    :root {
+      --color-sky-top: #c9f3ff;
+      --color-sky-middle: #8dd8ff;
+      --color-grass: #58c65a;
+      --color-grass-light: #7ddc63;
+      --color-pink: #ffc6d5;
+      --color-pink-line: #d65a86;
+      --color-dark-pink: #ff82a8;
+      --color-red: #ef3b4d;
+      --color-blue: #3fa7f5;
+      --color-ink: #2f2730;
+      --color-card: rgba(255, 255, 255, 0.72);
+      --space-sm: 8px;
+      --space-base: 16px;
+      --space-lg: 24px;
+      --space-xl: 32px;
+      --radius-lg: 24px;
+      --shadow-soft: 0 20px 60px rgba(41, 87, 112, 0.24);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      padding: var(--space-lg);
+      color: var(--color-ink);
+      font-family: "Microsoft YaHei", "PingFang SC", sans-serif;
+      background:
+        radial-gradient(circle at 18% 18%, rgba(255, 242, 146, 0.62), transparent 24%),
+        linear-gradient(180deg, var(--color-sky-top), var(--color-sky-middle) 58%, #bcf2c2 58%, #68cf70));
+    }
+
+    .stage {
+      width: min(100%, 1080px);
+      padding: var(--space-base);
+      border: 1px solid rgba(255, 255, 255, 0.78);
+      border-radius: var(--radius-lg);
+      background: var(--color-card);
+      box-shadow: var(--shadow-soft);
+      backdrop-filter: blur(12px);
+    }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-base);
+      padding: var(--space-sm) var(--space-base) var(--space-base);
+    }
+
+    .title {
+      margin: 0;
+      font-size: clamp(20px, 4vw, 32px);
+      line-height: 1.2;
+      color: #b33055;
+    }
+
+    .actions {
+      display: flex;
+      gap: var(--space-sm);
+    }
+
+    button {
+      min-width: 44px;
+      min-height: 44px;
+      border: 0;
+      border-radius: 999px;
+      padding: 0 var(--space-lg);
+      color: #ffffff;
+      font-size: 16px;
+      font-weight: 700;
+      cursor: pointer;
+      background: linear-gradient(135deg, #ef3b4d, #ff82a8);
+      box-shadow: 0 10px 24px rgba(214, 90, 134, 0.3);
+    }
+
+    button:focus-visible {
+      outline: 3px solid #2f2730;
+      outline-offset: 3px;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: auto;
+      border-radius: calc(var(--radius-lg) - 8px);
+      background: var(--color-sky-middle);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      button {
+        box-shadow: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="stage" aria-label="佩奇和乔治绘画动画">
+    <div class="toolbar">
+      <h1 class="title">佩奇拿着花，和乔治在草地上玩耍</h1>
+      <div class="actions">
+        <button type="button" id="replayButton" aria-label="重新播放绘画过程">重新绘制</button>
+      </div>
+    </div>
+    <canvas id="peppaCanvas" width="1000" height="760" aria-label="佩奇和乔治的绘画画布"></canvas>
+  </main>
+
+  <script>
+    const canvas = document.querySelector('#peppaCanvas');
+    const replayButton = document.querySelector('#replayButton');
+    const ctx = canvas.getContext('2d');
+
+    const colors = {
+      pink: '#ffc6d5',
+      pinkLine: '#d65a86',
+      darkPink: '#ff82a8',
+      red: '#ef3b4d',
+      blue: '#3fa7f5',
+      grass: '#58c65a',
+      grassLight: '#7ddc63',
+      ink: '#2f2730'
+    };
+
+    const steps = [];
+
+    function addStep(draw) {
+      steps.push(draw);
+    }
+
+    function ellipse(x, y, rx, ry, fill, stroke = colors.pinkLine, lineWidth = 3) {
+      ctx.beginPath();
+      ctx.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2);
+      ctx.fillStyle = fill;
+      ctx.fill();
+      ctx.lineWidth = lineWidth;
+      ctx.strokeStyle = stroke;
+      ctx.stroke();
+    }
+
+    function circle(x, y, radius, fill, stroke = colors.pinkLine, lineWidth = 3) {
+      ctx.beginPath();
+      ctx.arc(x, y, radius, 0, Math.PI * 2);
+      ctx.fillStyle = fill;
+      ctx.fill();
+      ctx.lineWidth = lineWidth;
+      ctx.strokeStyle = stroke;
+      ctx.stroke();
+    }
+
+    function line(x1, y1, x2, y2, stroke = colors.pinkLine, lineWidth = 5) {
+      ctx.beginPath();
+      ctx.moveTo(x1, y1);
+      ctx.lineTo(x2, y2);
+      ctx.lineWidth = lineWidth;
+      ctx.lineCap = 'round';
+      ctx.strokeStyle = stroke;
+      ctx.stroke();
+    }
+
+    function text(x, y, content, size, fill = '#b33055') {
+      ctx.fillStyle = fill;
+      ctx.font = `700 ${size}px Microsoft YaHei, PingFang SC, sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.fillText(content, x, y);
+    }
+
+    function heart(x, y, size, fill) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.scale(size / 32, size / 32);
+      ctx.beginPath();
+      ctx.moveTo(0, 10);
+      ctx.bezierCurveTo(-28, -10, -18, -34, 0, -20);
+      ctx.bezierCurveTo(18, -34, 28, -10, 0, 10);
+      ctx.fillStyle = fill;
+      ctx.fill();
+      ctx.restore();
+    }
+
+    function flower(x, y, scale = 1, petal = '#ff6fae') {
+      line(x, y + 10 * scale, x, y + 48 * scale, '#2f8e3a', 3 * scale);
+      line(x, y + 28 * scale, x - 13 * scale, y + 18 * scale, '#2f8e3a', 2 * scale);
+      line(x, y + 31 * scale, x + 13 * scale, y + 22 * scale, '#2f8e3a', 2 * scale);
+      for (let angle = 0; angle < Math.PI * 2; angle += Math.PI / 3) {
+        circle(x + Math.cos(angle) * 12 * scale, y + Math.sin(angle) * 12 * scale, 8 * scale, petal, petal, 1);
+      }
+      circle(x, y, 7 * scale, '#ffd35e', '#d89500', 1);
+    }
+
+    function bouquet(x, y, scale = 1) {
+      line(x - 5 * scale, y + 55 * scale, x - 15 * scale, y + 8 * scale, '#2f8e3a', 3 * scale);
+      line(x, y + 55 * scale, x, y, '#2f8e3a', 3 * scale);
+      line(x + 5 * scale, y + 55 * scale, x + 16 * scale, y + 8 * scale, '#2f8e3a', 3 * scale);
+      flower(x - 15 * scale, y + 8 * scale, 0.55 * scale, '#ff6fae');
+      flower(x, y, 0.55 * scale, '#ffd35e');
+      flower(x + 16 * scale, y + 8 * scale, 0.55 * scale, '#8c6bff');
+      ctx.beginPath();
+      ctx.moveTo(x - 18 * scale, y + 45 * scale);
+      ctx.quadraticCurveTo(x, y + 66 * scale, x + 18 * scale, y + 45 * scale);
+      ctx.strokeStyle = '#ff5b8a';
+      ctx.lineWidth = 3 * scale;
+      ctx.stroke();
+    }
+
+    function tail(x, y, scale = 1) {
+      ctx.beginPath();
+      ctx.moveTo(x, y);
+      ctx.bezierCurveTo(x - 24 * scale, y - 14 * scale, x - 28 * scale, y + 20 * scale, x - 8 * scale, y + 12 * scale);
+      ctx.bezierCurveTo(x + 12 * scale, y + 4 * scale, x - 8 * scale, y - 14 * scale, x - 20 * scale, y + 4 * scale);
+      ctx.strokeStyle = colors.pink;
+      ctx.lineWidth = 5 * scale;
+      ctx.lineCap = 'round';
+      ctx.stroke();
+    }
+
+    function character(cx, groundY, scale, clothesColor, name, hasFlower) {
+      const headX = cx - 5 * scale;
+      const headY = groundY - 290 * scale;
+      const bodyY = groundY - 145 * scale;
+      const outline = clothesColor === colors.red ? '#c72d3d' : '#1e78b8';
+
+      ellipse(cx - 15 * scale, bodyY, 70 * scale, 95 * scale, clothesColor, outline, 4);
+      line(cx - 50 * scale, groundY - 58 * scale, cx - 64 * scale, groundY, '#333333', 5 * scale);
+      line(cx + 10 * scale, groundY - 55 * scale, cx + 8 * scale, groundY, '#333333', 5 * scale);
+      ellipse(cx - 78 * scale, groundY + 5 * scale, 20 * scale, 9 * scale, '#111111', '#111111', 2);
+      ellipse(cx - 8 * scale, groundY + 5 * scale, 20 * scale, 9 * scale, '#111111', '#111111', 2);
+
+      line(cx - 82 * scale, bodyY - 10 * scale, cx - 142 * scale, bodyY + 25 * scale, colors.pink, 7 * scale);
+      circle(cx - 148 * scale, bodyY + 28 * scale, 8 * scale, colors.pink);
+
+      const handX = cx + 120 * scale;
+      const handY = bodyY - 54 * scale;
+      line(cx + 45 * scale, bodyY - 12 * scale, handX, handY, colors.pink, 7 * scale);
+      circle(handX, handY, 8 * scale, colors.pink);
+      if (hasFlower) {
+        bouquet(handX + 34 * scale, handY - 58 * scale, scale);
+      }
+
+      ellipse(headX, headY, 82 * scale, 102 * scale, colors.pink, colors.pinkLine, 4);
+      ellipse(headX + 95 * scale, headY - 10 * scale, 54 * scale, 30 * scale, colors.pink, colors.pinkLine, 4);
+      circle(headX + 86 * scale, headY - 24 * scale, 4.5 * scale, '#c94e75', '#c94e75', 1);
+      circle(headX + 108 * scale, headY - 24 * scale, 4.5 * scale, '#c94e75', '#c94e75', 1);
+
+      ellipse(headX - 42 * scale, headY - 100 * scale, 20 * scale, 38 * scale, colors.pink, colors.pinkLine, 4);
+      ellipse(headX + 12 * scale, headY - 112 * scale, 20 * scale, 38 * scale, colors.pink, colors.pinkLine, 4);
+
+      circle(headX - 12 * scale, headY - 42 * scale, 12 * scale, '#ffffff', '#333333', 2);
+      circle(headX + 44 * scale, headY - 42 * scale, 12 * scale, '#ffffff', '#333333', 2);
+      circle(headX - 9 * scale, headY - 43 * scale, 4.5 * scale, '#111111', '#111111', 1);
+      circle(headX + 47 * scale, headY - 43 * scale, 4.5 * scale, '#111111', '#111111', 1);
+      circle(headX + 25 * scale, headY + 25 * scale, 18 * scale, colors.darkPink, colors.darkPink, 1);
+
+      ctx.beginPath();
+      ctx.arc(headX + 18 * scale, headY + 18 * scale, 48 * scale, 0.48 * Math.PI, 0.88 * Math.PI);
+      ctx.strokeStyle = '#9c2e4e';
+      ctx.lineWidth = 5 * scale;
+      ctx.lineCap = 'round';
+      ctx.stroke();
+
+      tail(cx - 78 * scale, bodyY - 5 * scale, scale);
+      text(cx, groundY + 58 * scale, name, 18 * scale, '#8b2f4a');
+    }
+
+    function buildSteps() {
+      steps.length = 0;
+      addStep(() => {
+        const gradient = ctx.createLinearGradient(0, 0, 0, canvas.height);
+        gradient.addColorStop(0, '#c9f3ff');
+        gradient.addColorStop(0.55, '#8dd8ff');
+        gradient.addColorStop(1, '#c7f4bd');
+        ctx.fillStyle = gradient;
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+      });
+      addStep(() => {
+        circle(115, 110, 50, '#ffd65a', '#f4a900', 3);
+        for (let angle = 0; angle < Math.PI * 2; angle += Math.PI / 6) {
+          line(115, 110, 115 + Math.cos(angle) * 72, 110 + Math.sin(angle) * 72, '#f4a900', 3);
+        }
+      });
+      addStep(() => {
+        [[180, 150, 1.1], [745, 115, 0.95], [570, 235, 0.65]].forEach(([x, y, s]) => {
+          [[-35, 0, 24], [0, -15, 34], [36, 0, 24], [8, 8, 22]].forEach(([dx, dy, r]) => {
+            circle(x + dx * s, y + dy * s, r * s, '#ffffff', '#ffffff', 1);
+          });
+        });
+      });
+      addStep(() => {
+        ctx.fillStyle = colors.grass;
+        ctx.fillRect(0, 515, canvas.width, 245);
+        ctx.beginPath();
+        ctx.moveTo(0, 515);
+        ctx.lineTo(1000, 492);
+        ctx.lineTo(1000, 560);
+        ctx.lineTo(0, 560);
+        ctx.closePath();
+        ctx.fillStyle = colors.grassLight;
+        ctx.fill();
+      });
+      addStep(() => {
+        for (let x = 30; x < 980; x += 34) {
+          line(x, 515, x + 10, 490, '#3f9f45', 2);
+          line(x + 14, 515, x + 22, 494, '#3f9f45', 2);
+        }
+      });
+      addStep(() => {
+        [[70, 560, '#ff6fae'], [120, 548, '#ffd35e'], [170, 565, '#8c6bff'], [830, 555, '#ff6fae'], [885, 545, '#8c6bff'], [935, 560, '#ffd35e']].forEach(([x, y, color]) => flower(x, y, 0.8, color));
+        heart(465, 135, 34, '#ff6b96');
+        heart(565, 165, 26, '#ff8aae');
+      });
+      addStep(() => character(330, 615, 1, colors.red, '佩奇', true));
+      addStep(() => character(705, 615, 0.72, colors.blue, '乔治', false));
+      addStep(() => text(500, 704, '佩奇拿着花，和乔治在草地上玩耍', 25, '#b33055'));
+    }
+
+    let animationId = 0;
+
+    function replay() {
+      cancelAnimationFrame(animationId);
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      buildSteps();
+      let index = 0;
+
+      function drawNext() {
+        if (index >= steps.length) {
+          return;
+        }
+        steps[index]();
+        index += 1;
+        animationId = window.setTimeout(drawNext, 280);
+      }
+
+      drawNext();
+    }
+
+    replayButton.addEventListener('click', replay);
+    replay();
+  </script>
+</body>
+</html>
